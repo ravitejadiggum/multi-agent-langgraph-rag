@@ -1,0 +1,18 @@
+# Virtual Environment
+.venv/
+
+# Environment Variables
+.env
+
+# Python Cache
+__pycache__/
+*.pyc
+
+# ChromaDB Storage
+chroma_db/
+
+# OS files
+.DS_Store
+
+# UV cache
+.uv/

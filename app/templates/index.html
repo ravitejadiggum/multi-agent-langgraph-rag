@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Multi-Agent RAG Chatbot</title>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f4f9;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+
+    .chat-container {
+      width: 520px;
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0px 4px 12px rgba(0,0,0,0.2);
+      padding: 20px;
+    }
+
+    h2 {
+      text-align: center;
+      margin-bottom: 15px;
+    }
+
+    #chat-box {
+      height: 360px;
+      overflow-y: auto;
+      border: 1px solid #ddd;
+      padding: 10px;
+      margin-bottom: 10px;
+      border-radius: 8px;
+      background: #fafafa;
+    }
+
+    .message {
+      margin: 8px 0;
+      padding: 10px;
+      border-radius: 8px;
+      max-width: 80%;
+      font-size: 14px;
+    }
+
+    .user {
+      background: #d1e7ff;
+      text-align: right;
+      margin-left: auto;
+    }
+
+    .bot {
+      background: #d4edda;
+      text-align: left;
+      margin-right: auto;
+    }
+
+    input {
+      width: 78%;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+    }
+
+    button {
+      padding: 10px 15px;
+      border: none;
+      border-radius: 8px;
+      background: #007bff;
+      color: white;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #0056b3;
+    }
+  </style>
+</head>
+
+<body>
+
+<div class="chat-container">
+  <h2>Multi-Agent RAG Chatbot</h2>
+
+  <div id="chat-box"></div>
+
+  <input id="user-input" type="text" placeholder="Ask something..." />
+  <button onclick="sendMessage()">Send</button>
+</div>
+
+
+<script>
+  async function sendMessage() {
+
+    let inputField = document.getElementById("user-input");
+    let chatBox = document.getElementById("chat-box");
+
+    let userMessage = inputField.value.trim();
+    if (!userMessage) return;
+
+    // Show user message
+    chatBox.innerHTML += `<div class="message user">${userMessage}</div>`;
+    inputField.value = "";
+
+    // Create empty bot message div
+    let botDiv = document.createElement("div");
+    botDiv.className = "message bot";
+    botDiv.innerHTML = "";
+    chatBox.appendChild(botDiv);
+
+    // Connect to Streaming SSE Endpoint
+    let eventSource = new EventSource(
+      `/chat-stream?query=${encodeURIComponent(userMessage)}`
+    );
+
+    // Append streamed words live
+    eventSource.onmessage = function(event) {
+      botDiv.innerHTML += event.data;
+      chatBox.scrollTop = chatBox.scrollHeight;
+    };
+
+    // Close connection when done
+    eventSource.onerror = function() {
+      eventSource.close();
+    };
+  }
+</script>
+
+</body>
+</html>
