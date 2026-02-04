@@ -8,30 +8,28 @@ from pydantic import BaseModel
 from sse_starlette.sse import EventSourceResponse
 import asyncio
 
+from dotenv import load_dotenv
+load_dotenv()
+
 from app.graph.orchestrator import build_graph
 
 
-# Build LangGraph Multi-Agent System
+# Build LangGraph System
 graph = build_graph()
 
-
-# FastAPI App Setup
-
+# FastAPI App
 app = FastAPI(
     title="Multi-Agent LangGraph RAG Chatbot",
     description="Finance, Health, Tech, MotoGP, Sports Agents with Streaming UI",
     version="2.0"
 )
 
-
-# Mount Templates + Static Files
+# Templates + Static Mount
 templates = Jinja2Templates(directory="app/templates")
 app.mount("/static", StaticFiles(directory="app/static"), name="static")
 
-
-#  Thread ID for Memory Session
+# Thread ID for conversational memory
 THREAD_ID = "web-session-1"
-
 
 
 # Request Schema
@@ -39,44 +37,33 @@ class ChatRequest(BaseModel):
     query: str
 
 
-# Response Schema
-class ChatResponse(BaseModel):
-    answer: str
-
-
-# Home Route → Loads index.html UI
+# Home Page Route
 @app.get("/", response_class=HTMLResponse)
 async def home(request: Request):
-    return templates.TemplateResponse(
-        "index.html",
-        {"request": request}
-    )
+    return templates.TemplateResponse("index.html", {"request": request})
 
 
-# Normal Chat Endpoint (Non-Streaming)
-@app.post("/chat", response_model=ChatResponse)
-async def chat(request: ChatRequest):
+
+# Normal Chat API (POST)
+
+@app.post("/chat")
+async def chat(req: ChatRequest):
 
     result = graph.invoke(
-        {"query": request.query},
+        {"query": req.query},
         config={"configurable": {"thread_id": THREAD_ID}}
     )
 
     return {"answer": result["response"]}
 
 
-
-# Streaming Chat Endpoint (Browser Streaming SSE)
+# Streaming Chat API (SSE)
 
 @app.get("/chat-stream")
 async def chat_stream(query: str):
-    """
-    Streams chatbot response word-by-word using SSE
-    """
 
     async def event_generator():
 
-        # Run LangGraph once
         result = graph.invoke(
             {"query": query},
             config={"configurable": {"thread_id": THREAD_ID}}
@@ -84,7 +71,7 @@ async def chat_stream(query: str):
 
         answer = result["response"]
 
-        # Stream response gradually (word by word)
+        # Stream response word-by-word
         for word in answer.split():
             yield {"data": word + " "}
             await asyncio.sleep(0.05)

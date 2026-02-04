@@ -1,38 +1,45 @@
-from langchain_groq import ChatGroq
-from app.vectordb.chroma_store import get_retriever
-
 from dotenv import load_dotenv
-import os
 from langchain_groq import ChatGroq
+
+from app.vectordb.chroma_store import get_retriever
 
 load_dotenv()
 
-llm = ChatGroq(
-    model="llama-3.1-8b-instant",
-    api_key=os.getenv("GROQ_API_KEY")
-)
+#  Groq LLM
+llm = ChatGroq(model="llama-3.1-8b-instant")
+
 
 def motogp_agent(query: str):
-    retriever = get_retriever("motogp")
-    docs = retriever.invoke(query)
-
-    context = "\n\n".join([d.page_content for d in docs])
-
-    prompt = f"""
-    You are a MotoGP expert agent.
-    Use only the context below:
-
-    {context}
-
-    Question: {query}
+    """
+    MotoGP Agent:
+    - Retrieves MotoGP documents from ChromaDB
+    - Answers only from context
     """
 
-  
-    response_text = ""
-    for chunk in llm.stream(prompt):
-        print(chunk.content, end="", flush=True)
-        response_text += chunk.content
+    retriever = get_retriever("motogp")
 
-    print() 
-    return response_text
+    docs = retriever.invoke(query)
 
+    if not docs:
+        return "Sorry, no MotoGP-related information found in documents."
+
+    context = "\n\n".join([doc.page_content for doc in docs])
+
+    prompt = f"""
+You are a MotoGP expert assistant.
+
+Answer ONLY using the context below.
+Do NOT use outside knowledge.
+
+Context:
+{context}
+
+Question:
+{query}
+
+Answer:
+"""
+
+    response = llm.invoke(prompt)
+
+    return response.content.strip()

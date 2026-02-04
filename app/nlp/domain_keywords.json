@@ -1,0 +1,62 @@
+{
+    "finance": [
+        "00",
+        "10",
+        "banks",
+        "financial",
+        "india",
+        "indian",
+        "insurance",
+        "market",
+        "rbi",
+        "sector"
+    ],
+    "health": [
+        "2024",
+        "care",
+        "development",
+        "government",
+        "health",
+        "healthcare",
+        "industry",
+        "medical",
+        "services",
+        "technology"
+    ],
+    "tech": [
+        "business",
+        "companies",
+        "crossref",
+        "data",
+        "digital",
+        "eu",
+        "innovation",
+        "new",
+        "technologies",
+        "transformation"
+    ],
+    "sports": [
+        "10",
+        "20",
+        "basketball",
+        "crossref",
+        "level",
+        "performance",
+        "physical",
+        "players",
+        "sports",
+        "technical"
+    ],
+    "motogp": [
+        "2024",
+        "debt",
+        "financial",
+        "gaap",
+        "information",
+        "media",
+        "motogp",
+        "race",
+        "revenue",
+        "spanish"
+    ]
+}

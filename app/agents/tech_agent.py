@@ -1,38 +1,42 @@
-from langchain_groq import ChatGroq
-from app.vectordb.chroma_store import get_retriever
-
 from dotenv import load_dotenv
-import os
 from langchain_groq import ChatGroq
+
+from app.vectordb.chroma_store import get_retriever
 
 load_dotenv()
 
-llm = ChatGroq(
-    model="llama-3.1-8b-instant",
-    api_key=os.getenv("GROQ_API_KEY")
-)
+# Groq LLM
+llm = ChatGroq(model="llama-3.1-8b-instant")
+
 
 def tech_agent(query: str):
+    """
+    Tech Agent:
+    - Retrieves Tech documents from ChromaDB
+    - Answers only from context
+    """
+
     retriever = get_retriever("tech")
     docs = retriever.invoke(query)
 
-    context = "\n\n".join([d.page_content for d in docs])
+    if not docs:
+        return "Sorry, no Tech-related information found in documents."
+    context = "\n\n".join([doc.page_content for doc in docs])
 
     prompt = f"""
-    You are a TECH expert agent.
-    Use only the context below:
+You are a Tech expert assistant.
+Answer ONLY using the context below.
+Do NOT use outside knowledge.
 
-    {context}
+Context:
+{context}
 
-    Question: {query}
-    """
+Question:
+{query}
 
+Answer:
+"""
 
-    response_text = ""
-    for chunk in llm.stream(prompt):
-        print(chunk.content, end="", flush=True)
-        response_text += chunk.content
+    response = llm.invoke(prompt)
 
-    print()  
-    return response_text
-
+    return response.content.strip()

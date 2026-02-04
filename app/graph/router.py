@@ -1,30 +1,38 @@
-from dotenv import load_dotenv
-import os
-from langchain_groq import ChatGroq
+import json
+import spacy
+from pathlib import Path
 
-load_dotenv()
+# Load spaCy model
+nlp = spacy.load("en_core_web_md")  # Better vectors
 
-llm = ChatGroq(
-    model="llama-3.1-8b-instant",
-    api_key=os.getenv("GROQ_API_KEY")
-)
+KEYWORDS_FILE = Path("app/nlp/domain_keywords.json")
 
-def router(state):
-    query = state["query"]
+with open(KEYWORDS_FILE, "r") as f:
+    DOMAIN_KEYWORDS = json.load(f)
 
-    prompt = f"""
-    You are a router agent.
 
-    Decide the domain for this query:
+def router(state: dict):
 
-    Domains:
-    finance, health, tech, motogp, sports
+    query = state["query"].lower()
 
-    Reply ONLY with one word.
+    # Step 1: Strong Keyword Match First
+    for domain, keywords in DOMAIN_KEYWORDS.items():
+        for kw in keywords:
+            if kw.lower() in query:
+                print("Keyword Match Domain:", domain)
+                return {"domain": domain}
 
-    Query: {query}
-    """
+    # Step 2: Semantic Similarity Backup
+    query_doc = nlp(query)
 
-    domain = llm.invoke(prompt).content.strip().lower()
+    scores = {}
+    for domain, keywords in DOMAIN_KEYWORDS.items():
+        domain_doc = nlp(" ".join(keywords))
+        scores[domain] = query_doc.similarity(domain_doc)
 
-    return {"domain": domain}
+    best_domain = max(scores, key=scores.get)
+
+    print("\nSimilarity Scores:", scores)
+    print("Selected Domain:", best_domain)
+
+    return {"domain": best_domain}
